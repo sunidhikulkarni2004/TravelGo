@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% from '_icons.html' import icon %}
+{% block title %}Dashboard – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+
+  <!-- Welcome header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+    <div>
+      <p class="text-sm font-medium text-slate-500 mb-1">Good day 👋</p>
+      <h1 class="text-3xl font-extrabold text-slate-900">Welcome back, <span class="text-primary">{{ user.name.split()[0] }}</span></h1>
+      <p class="text-slate-500 mt-1 text-sm">Where would you like to go today?</p>
+    </div>
+    {% if config.USE_MOCK_DATA %}
+    <span class="inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-semibold px-3 py-1.5 rounded-full">
+      {{ icon('info','w-3.5 h-3.5') }} Mock Data Mode
+    </span>
+    {% endif %}
+  </div>
+
+  <!-- Quick Search Grid -->
+  <section class="mb-12">
+    <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Book Travel</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
+      {% for label, url_name, i_name, bg, text in [
+        ('Bus Tickets','bus_search','bus','bg-blue-50','text-blue-600'),
+        ('Flights','flight_search','plane','bg-sky-50','text-sky-600'),
+        ('Trains','train_search','train','bg-indigo-50','text-indigo-600'),
+        ('Hotels','hotel_search','hotel','bg-emerald-50','text-emerald-600'),
+        ('My Bookings','my_bookings','ticket','bg-amber-50','text-amber-600'),
+      ] %}
+      <a href="{{ url_for(url_name) }}" class="group card p-5 flex flex-col items-center gap-3 text-center hover:shadow-lift hover:border-primary/20 transition-all duration-200">
+        <div class="w-14 h-14 {{ bg }} {{ text }} rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+          {{ icon(i_name,'w-7 h-7') }}
+        </div>
+        <span class="text-sm font-semibold text-slate-700">{{ label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- Recent Bookings -->
+    <div class="lg:col-span-2">
+      <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold text-slate-900">Recent Bookings</h2>
+        <a href="{{ url_for('my_bookings') }}" class="text-sm font-semibold text-primary hover:underline">View all →</a>
+      </div>
+
+      {% if recent_bookings %}
+      <div class="space-y-4">
+        {% for b in recent_bookings %}
+        {% set t = b.TransportType %}
+        <div class="card overflow-hidden hover:shadow-lift transition-all duration-200">
+          <div class="flex">
+            <!-- Color strip -->
+            <div class="w-1 shrink-0 {% if t=='bus' %}bg-blue-500{% elif t=='train' %}bg-indigo-500{% elif t=='flight' %}bg-sky-500{% else %}bg-emerald-500{% endif %}"></div>
+            <div class="flex-1 p-5">
+              <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 {% if t=='bus' %}bg-blue-50 text-blue-600{% elif t=='train' %}bg-indigo-50 text-indigo-600{% elif t=='flight' %}bg-sky-50 text-sky-600{% else %}bg-emerald-50 text-emerald-600{% endif %}">
+                    {{ icon(t if t in ['bus','train','hotel'] else 'plane','w-5 h-5') }}
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2 mb-0.5">
+                      <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full
+                        {% if b.BookingStatus=='CONFIRMED' %}bg-emerald-100 text-emerald-700
+                        {% elif b.BookingStatus=='CANCELLED' %}bg-red-100 text-red-700
+                        {% else %}bg-amber-100 text-amber-700{% endif %}">
+                        {{ b.BookingStatus }}
+                      </span>
+                      <span class="text-xs text-slate-400 uppercase">{{ t }}</span>
+                    </div>
+                    <h3 class="font-bold text-slate-900">
+                      {% if t == 'hotel' %}{{ b.get('HotelName','Hotel') }} · {{ b.get('City','') }}
+                      {% else %}{{ b.get('Source','') }} → {{ b.get('Destination','') }}{% endif %}
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                      {% if t == 'hotel' %}Check-in: {{ b.get('CheckIn','') }}
+                      {% else %}{{ b.get('TravelDate','') }}{% if b.get('DepartureTime') %} · {{ b.DepartureTime }}{% endif %}{% endif %}
+                    </p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <p class="text-xs text-slate-400">Amount paid</p>
+                  <p class="text-xl font-extrabold text-primary">₹{{ '{:,.0f}'.format(b.TotalPrice) }}</p>
+                </div>
+              </div>
+              <div class="flex gap-2 mt-4 pt-4 border-t border-slate-50">
+                <a href="{{ url_for('my_bookings') }}" class="flex-1 text-center py-2 text-sm font-semibold bg-primary text-white rounded-xl hover:bg-primary-light transition-colors">View Details</a>
+                {% if b.BookingStatus == 'CONFIRMED' %}
+                <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.BookingID) }}" onsubmit="return confirm('Cancel this booking?')">
+                  <button type="submit" class="px-4 py-2 text-sm font-semibold border border-slate-200 text-slate-600 rounded-xl hover:border-red-300 hover:text-red-500 transition-colors">Cancel</button>
+                </form>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="card p-12 text-center">
+        <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          {{ icon('globe','w-8 h-8 text-primary') }}
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 mb-2">No trips yet</h3>
+        <p class="text-slate-500 text-sm mb-6 max-w-xs mx-auto">Ready to explore? Book your first bus, train, flight or hotel and it'll show up here.</p>
+        <a href="{{ url_for('bus_search') }}" class="btn-primary text-sm py-2.5">
+          {{ icon('search','w-4 h-4') }} Explore Routes
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-5">
+      <!-- Summary card -->
+      <div class="bg-primary rounded-2xl p-6 text-white shadow-lift">
+        <p class="text-white/70 text-sm font-medium mb-1">Total Bookings</p>
+        <p class="text-5xl font-extrabold mb-1">{{ recent_bookings|length }}</p>
+        <p class="text-white/50 text-xs">across all modes</p>
+        <div class="mt-5 pt-4 border-t border-white/15 grid grid-cols-2 gap-3 text-center">
+          <div>
+            <p class="text-2xl font-bold text-white">{{ recent_bookings|selectattr('BookingStatus','eq','CONFIRMED')|list|length }}</p>
+            <p class="text-white/50 text-xs">Confirmed</p>
+          </div>
+          <div>
+            <p class="text-2xl font-bold text-white">{{ recent_bookings|selectattr('BookingStatus','eq','CANCELLED')|list|length }}</p>
+            <p class="text-white/50 text-xs">Cancelled</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Destinations -->
+      <div class="card p-5">
+        <h3 class="font-bold text-slate-900 mb-4 text-sm uppercase tracking-wider">Trending Destinations</h3>
+        <div class="space-y-3">
+          {% for name, img, price in [
+            ('Goa, India','https://lh3.googleusercontent.com/aida-public/AB6AXuBB5UEOQmNDyAgPApym-FmqESUn-sXY3iJnWLRNBn97OqgOxSwL95a88BKY34NLR7zdSUnk0ZsHIku0g-9RdOO2lLZvaTqx7MBK4Mqq5wo9_IQwMxEZ8Y-cAwJxT2qSNdHX3-wJIgKLOotH3IQyyAFuDNi46E9_hKecAB4jB6Cd5WYWuCXOpOh5OSnI5V3ceUrI2pd9fcinsanyIQ6pTN38t3CAVmx4Fs_HXGQqZdKPVxf8TuWtutlZFlF-9em7y3GSllBhb88-6Z8N','₹4,999'),
+            ('Paris, France','https://lh3.googleusercontent.com/aida-public/AB6AXuCTNzgludI5VUfgA8ceO3IUJJ1qo25S9n2E_yipyQC-fZlNZ3UsDyOcrniP6i7zwmSQtM7YCZzjx7RUD2T8a3o-xNAgC9MuB8qEyTy2YdVY3E-5p_3eBJ10WLWnv48X0ZjGoD91iKNxcQ-c6qgP-Gy0dbRheR8SrdQ2FblBo272kwCxg0S41naw8n1udmxltVt6_jSQ69d8vfLO2zfceYGXk1eL5wEL-O3qIZJQDD3g8YpKE-L-0IF8MfTsGqI1aqhp7_OJkMc8nBrf','₹32,999'),
+            ('Kyoto, Japan','https://lh3.googleusercontent.com/aida-public/AB6AXuAhUWsl6ox4nLWeSmRhzAOe3RHu9aLYgspTVVyfAN11iKHAGu8H4RxUCfdMPA50kz_JY71DHUHa--bu8jAkW6geLV9Kgk8dNk3cSXJpLVHG5KI5MzWMjk2G0DvfZwYEXd7LdghwqhKpgXs67bRKbnS0Azja2s-34vqdN2hkNmtXjuHgvYhxShycv4VY6PcJKryiFvZStAQOTjUYgbJHPE_JgBFd3ilm92AFvZJJB_3aSuMNRmrQbpqBRizVZK-7nZ1quMw229jRtGYc','₹55,000'),
+          ] %}
+          <div class="group relative h-20 rounded-xl overflow-hidden cursor-pointer">
+            <img src="{{ img }}" alt="{{ name }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"/>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 px-3 py-2 flex justify-between items-end">
+              <p class="text-sm font-bold text-white leading-tight">{{ name }}</p>
+              <p class="text-amber-400 text-xs font-bold">{{ price }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Cloud status -->
+      <div class="card p-5">
+        <h3 class="font-bold text-slate-900 mb-4 flex items-center gap-2 text-sm uppercase tracking-wider">
+          {{ icon('cloud','w-4 h-4 text-primary') }} System Status
+        </h3>
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-600 flex items-center gap-2">
+              <span class="w-2 h-2 bg-emerald-500 rounded-full"></span> DynamoDB
+            </span>
+            <span class="text-emerald-600 font-medium text-xs">Operational</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-600 flex items-center gap-2">
+              <span class="w-2 h-2 bg-emerald-500 rounded-full"></span> AWS SNS
+            </span>
+            <span class="text-emerald-600 font-medium text-xs">Operational</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-slate-600 flex items-center gap-2">
+              <span class="w-2 h-2 {% if config.USE_MOCK_DATA %}bg-amber-400{% else %}bg-emerald-500{% endif %} rounded-full"></span> Data Mode
+            </span>
+            <span class="{% if config.USE_MOCK_DATA %}text-amber-600{% else %}text-emerald-600{% endif %} font-medium text-xs">
+              {{ 'Mock' if config.USE_MOCK_DATA else 'Production' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

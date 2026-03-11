@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% from '_icons.html' import icon %}
+{% block title %}Booking Summary – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <!-- Progress steps -->
+  <div class="flex items-center justify-center gap-3 mb-10">
+    {% for step, label in [(1,'Search'),(2,'Review'),(3,'Pay'),(4,'Confirm')] %}
+    <div class="flex items-center gap-2 {% if not loop.last %}flex-1 max-w-[120px]{% endif %}">
+      <div class="flex flex-col items-center gap-1">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0
+          {% if step <= 2 %}bg-primary text-white shadow-md{% else %}bg-slate-100 text-slate-400{% endif %}">
+          {% if step < 2 %}{{ icon('check','w-4 h-4') }}{% else %}{{ step }}{% endif %}
+        </div>
+        <span class="text-xs font-semibold {% if step <= 2 %}text-primary{% else %}text-slate-400{% endif %} hidden sm:block">{{ label }}</span>
+      </div>
+      {% if not loop.last %}
+      <div class="flex-1 h-0.5 mb-4 {% if step < 2 %}bg-primary{% else %}bg-slate-200{% endif %}"></div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+
+    <!-- Left: Trip Details -->
+    <div class="lg:col-span-3 space-y-6">
+
+      {% if booking_type == 'transport' and listing %}
+      <!-- Ticket-style card -->
+      <div class="card overflow-hidden shadow-lift">
+        <!-- Header -->
+        <div class="bg-primary px-6 py-4 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            {% set t = listing.TransportType|lower %}
+            <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+              {{ icon(t if t in ['bus','train'] else 'plane','w-5 h-5 text-white') }}
+            </div>
+            <div>
+              <p class="text-white font-bold">{{ listing.TransportType|title }} Ticket</p>
+              <p class="text-white/60 text-xs">{{ listing.get('Operator') or listing.get('Airline') or listing.get('TrainName','') }}</p>
+            </div>
+          </div>
+          <span class="text-white/60 text-xs font-mono">#{{ listing.ListingID[:8].upper() }}</span>
+        </div>
+
+        <!-- Route -->
+        <div class="px-6 py-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <p class="text-xs text-slate-400 uppercase tracking-wider mb-0.5">Departure</p>
+              <p class="text-3xl font-extrabold text-slate-900">{{ listing.DepartureTime }}</p>
+              <p class="text-sm font-semibold text-slate-600 mt-1">{{ listing.Source }}</p>
+            </div>
+            <div class="flex-1 flex flex-col items-center px-4">
+              <p class="text-xs text-slate-400 mb-3">{{ listing.Duration }}</p>
+              <div class="relative w-full flex items-center">
+                <div class="w-3 h-3 rounded-full border-2 border-primary bg-white shrink-0"></div>
+                <div class="flex-1 border-t-2 border-dashed border-slate-300"></div>
+                <div class="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-primary mx-1 shrink-0">
+                  {{ icon(t if t in ['bus','train'] else 'plane','w-3.5 h-3.5') }}
+                </div>
+                <div class="flex-1 border-t-2 border-dashed border-slate-300"></div>
+                <div class="w-3 h-3 rounded-full border-2 border-slate-400 bg-white shrink-0"></div>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-xs text-slate-400 uppercase tracking-wider mb-0.5">Arrival</p>
+              <p class="text-3xl font-extrabold text-slate-900">{{ listing.ArrivalTime }}</p>
+              <p class="text-sm font-semibold text-slate-600 mt-1">{{ listing.Destination }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dashed divider -->
+        <div class="relative mx-6">
+          <div class="h-px bg-dashed bg-slate-200"></div>
+          <div class="absolute -left-8 -top-3 w-6 h-6 rounded-full bg-slate-50 border border-slate-200"></div>
+          <div class="absolute -right-8 -top-3 w-6 h-6 rounded-full bg-slate-50 border border-slate-200"></div>
+        </div>
+
+        <!-- Seat details -->
+        <div class="px-6 py-4">
+          <p class="text-xs text-slate-400 uppercase tracking-wider mb-3">Selected Seats</p>
+          <div class="flex flex-wrap gap-2">
+            {% if selected_seats %}
+            {% for seat in selected_seats %}
+            <span class="inline-flex items-center gap-1.5 bg-primary/10 text-primary text-sm font-bold px-3 py-1.5 rounded-lg">
+              {{ icon('seat','w-4 h-4') }} {{ seat }}
+            </span>
+            {% endfor %}
+            {% else %}
+            <span class="text-slate-400 text-sm">No seats selected</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Trip info -->
+        <div class="px-6 pb-5 grid grid-cols-2 gap-4 bg-slate-50 mx-6 mb-5 rounded-xl py-4">
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Date</p>
+            <p class="font-semibold text-slate-800 text-sm">{{ listing.TravelDate }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Seats</p>
+            <p class="font-semibold text-slate-800 text-sm">{{ selected_seats|length if selected_seats else 0 }} passenger{{ 's' if selected_seats and selected_seats|length > 1 }}</p>
+          </div>
+        </div>
+      </div>
+
+      {% elif booking_type == 'hotel' and hotel %}
+      <!-- Hotel summary card -->
+      <div class="card shadow-lift overflow-hidden">
+        <div class="h-32 bg-gradient-to-r from-emerald-500 to-teal-600 relative overflow-hidden flex items-center px-6">
+          <div class="absolute inset-0 opacity-10"><svg width="100%" height="100%"><defs><pattern id="p2" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="2" fill="white"/></pattern></defs><rect width="100%" height="100%" fill="url(#p2)"/></svg></div>
+          <div class="relative">
+            <div class="flex items-center gap-3 mb-1">
+              {{ icon('hotel','w-6 h-6 text-white opacity-80') }}
+              <h2 class="text-2xl font-extrabold text-white">{{ hotel.HotelName }}</h2>
+            </div>
+            <p class="text-white/70 flex items-center gap-1">{{ icon('location','w-4 h-4') }} {{ hotel.City }}</p>
+          </div>
+        </div>
+        <div class="p-6 grid grid-cols-3 gap-4">
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Check-in</p>
+            <p class="font-bold text-slate-900">{{ check_in }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Check-out</p>
+            <p class="font-bold text-slate-900">{{ check_out }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider mb-1">Rooms</p>
+            <p class="font-bold text-slate-900">{{ rooms }}</p>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Important info -->
+      <div class="card p-5 border-l-4 border-amber-400">
+        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2 mb-3">
+          {{ icon('info','w-4 h-4 text-amber-500') }} Important Information
+        </h3>
+        <ul class="space-y-2 text-sm text-slate-600">
+          <li class="flex items-start gap-2">{{ icon('check','w-4 h-4 text-emerald-500 shrink-0 mt-0.5') }} Carry a valid government ID for boarding</li>
+          <li class="flex items-start gap-2">{{ icon('check','w-4 h-4 text-emerald-500 shrink-0 mt-0.5') }} Arrive 30 minutes before departure</li>
+          <li class="flex items-start gap-2">{{ icon('check','w-4 h-4 text-emerald-500 shrink-0 mt-0.5') }} Booking confirmation sent via AWS SNS</li>
+          <li class="flex items-start gap-2">{{ icon('check','w-4 h-4 text-emerald-500 shrink-0 mt-0.5') }} Free cancellation up to 2 hours before departure</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Right: Price & Payment -->
+    <div class="lg:col-span-2 space-y-5">
+
+      <!-- Price breakdown -->
+      <div class="card p-6 shadow-lift">
+        <h3 class="font-bold text-slate-900 mb-5 text-lg">Price Breakdown</h3>
+        {% if booking_type == 'transport' %}
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>Base fare ({{ selected_seats|length if selected_seats else 0 }} seat{{ 's' if selected_seats and selected_seats|length > 1 }})</span>
+            <span class="font-semibold">₹{{ '{:,}'.format(seat_price|int) }}</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Service fee</span>
+            <span class="font-semibold text-emerald-600">Free</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>GST (5%)</span>
+            <span class="font-semibold">₹{{ '{:,.0f}'.format(seat_price * 0.05) }}</span>
+          </div>
+          <div class="h-px bg-slate-100 my-2"></div>
+          <div class="flex justify-between text-base font-extrabold text-slate-900">
+            <span>Total</span>
+            <span class="text-primary text-xl">₹{{ '{:,.0f}'.format(seat_price * 1.05) }}</span>
+          </div>
+        </div>
+        {% elif booking_type == 'hotel' %}
+        {% set nights = ((check_out|int) - (check_in|int)) if check_in and check_out else rooms %}
+        <div class="space-y-3 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>{{ rooms }} room{{ 's' if rooms > 1 }} × ₹{{ '{:,}'.format(hotel.PricePerNight|int) }}/night</span>
+            <span class="font-semibold">₹{{ '{:,}'.format(hotel.PricePerNight * rooms) }}</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>Taxes &amp; fees</span>
+            <span class="font-semibold">₹{{ '{:,.0f}'.format(hotel.PricePerNight * rooms * 0.12) }}</span>
+          </div>
+          <div class="h-px bg-slate-100 my-2"></div>
+          <div class="flex justify-between font-extrabold text-slate-900 text-base">
+            <span>Total</span>
+            <span class="text-primary text-xl">₹{{ '{:,.0f}'.format(hotel.PricePerNight * rooms * 1.12) }}</span>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Payment method -->
+      <div class="card p-6 shadow-lift">
+        <h3 class="font-bold text-slate-900 mb-4">Payment Method</h3>
+        <form method="POST" action="{{ url_for('process_payment') }}" id="payment-form">
+          <div class="space-y-3 mb-6">
+            {% for value, label, i_name, desc in [
+              ('card','Credit / Debit Card','card','Visa, Mastercard, RuPay'),
+              ('upi','UPI Payment','upi','GPay, PhonePe, Paytm'),
+              ('wallet','Net Banking','wallet','All major banks supported'),
+            ] %}
+            <label class="flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all hover:border-primary/50 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+              <input type="radio" name="payment_method" value="{{ value }}" {% if loop.first %}checked{% endif %} class="accent-primary w-4 h-4 shrink-0"/>
+              <div class="w-9 h-9 bg-primary/10 text-primary rounded-lg flex items-center justify-center shrink-0">
+                {{ icon(i_name,'w-5 h-5') }}
+              </div>
+              <div>
+                <p class="font-semibold text-slate-900 text-sm">{{ label }}</p>
+                <p class="text-xs text-slate-500">{{ desc }}</p>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+
+          <!-- SNS notice -->
+          <div class="flex items-start gap-2.5 bg-blue-50 border border-blue-100 rounded-xl p-3 mb-5 text-xs text-blue-700">
+            {{ icon('notification','w-4 h-4 shrink-0 mt-0.5') }}
+            <span>Booking confirmation will be sent via <strong>AWS SNS</strong> to your email &amp; phone.</span>
+          </div>
+
+          <button type="submit" class="w-full btn-primary h-13 text-base py-4">
+            {{ icon('lock','w-5 h-5') }} Confirm &amp; Pay Securely
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

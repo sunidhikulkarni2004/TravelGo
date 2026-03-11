@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% from '_icons.html' import icon %}
+{% block title %}TravelGo – Book Your Journey{% endblock %}
+
+{% block content %}
+<!-- ─── Hero ──────────────────────────────────────────────────────────── -->
+<section class="relative bg-primary overflow-hidden">
+  <!-- Background pattern -->
+  <div class="absolute inset-0 opacity-10">
+    <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="dots" x="0" y="0" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="white"/></pattern></defs><rect width="100%" height="100%" fill="url(#dots)"/></svg>
+  </div>
+  <div class="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full -translate-y-1/2 translate-x-1/3"></div>
+  <div class="absolute bottom-0 left-0 w-64 h-64 bg-white/5 rounded-full translate-y-1/2 -translate-x-1/4"></div>
+
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 pt-20 pb-28">
+    <div class="max-w-2xl">
+      <div class="inline-flex items-center gap-2 bg-white/10 text-white/80 text-sm font-medium px-4 py-1.5 rounded-full mb-6 backdrop-blur-sm border border-white/20">
+        <span class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+        Powered by AWS Cloud · DynamoDB · SNS
+      </div>
+      <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white leading-tight tracking-tight mb-5">
+        Travel smarter,<br/><span class="text-amber-400">book faster.</span>
+      </h1>
+      <p class="text-lg text-white/70 leading-relaxed mb-8 max-w-lg">
+        Search and book buses, trains, flights &amp; hotels — all in one place, with real-time availability and instant confirmation.
+      </p>
+      {% if not current_user.is_authenticated %}
+      <div class="flex flex-wrap gap-3">
+        <a href="{{ url_for('register') }}" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-primary-dark font-bold px-8 py-4 rounded-xl shadow-lg transition-all duration-200 active:scale-[0.98]">
+          {{ icon('plane','w-5 h-5') }} Start Booking Free
+        </a>
+        <a href="{{ url_for('login') }}" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold px-8 py-4 rounded-xl border border-white/20 backdrop-blur-sm transition-all duration-200">
+          Sign In →
+        </a>
+      </div>
+      {% else %}
+      <a href="{{ url_for('dashboard') }}" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-primary-dark font-bold px-8 py-4 rounded-xl shadow-lg transition-all duration-200 active:scale-[0.98]">
+        {{ icon('dashboard','w-5 h-5') }} Go to Dashboard →
+      </a>
+      {% endif %}
+    </div>
+
+    <!-- Stats row -->
+    <div class="mt-14 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl">
+      {% for stat, label in [('10M+','Happy Travelers'),('500+','Routes'),('50+','Airlines'),('1000+','Hotels')] %}
+      <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-2xl p-4 text-center">
+        <div class="text-2xl font-extrabold text-white">{{ stat }}</div>
+        <div class="text-xs text-white/60 mt-1">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ─── Search Card ────────────────────────────────────────────────────── -->
+<section class="max-w-5xl mx-auto px-4 sm:px-6 -mt-12 relative z-10 mb-16">
+  <div class="bg-white rounded-2xl shadow-lift border border-slate-100 overflow-hidden">
+    <!-- Transport tabs -->
+    <div class="flex border-b border-slate-100">
+      {% for label, tab, icon_name in [('Buses','bus','bus'),('Trains','train','train'),('Flights','flight','plane'),('Hotels','hotel','hotel')] %}
+      <button onclick="switchTab('{{ tab }}')" id="tab-{{ tab }}"
+        class="tab-btn flex-1 flex items-center justify-center gap-2 py-4 text-sm font-semibold transition-all border-b-2
+          {% if loop.first %}border-primary text-primary{% else %}border-transparent text-slate-500 hover:text-slate-700{% endif %}">
+        {{ icon(icon_name,'w-4 h-4') }} {{ label }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <!-- Search Panels -->
+    <div class="p-6">
+      {% if current_user.is_authenticated %}
+
+        <!-- Bus & Train panel (shared form) -->
+        {% for mode in ['bus','train','flight'] %}
+        <div id="panel-{{ mode }}" class="tab-panel {% if not loop.first %}hidden{% endif %}">
+          <form method="GET" action="{{ url_for(mode+'_search') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">From</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">{{ icon('location','w-4 h-4') }}</div>
+                <input name="source" type="text" placeholder="Departure city" list="city-list" class="input pl-10"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">To</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">{{ icon('location','w-4 h-4') }}</div>
+                <input name="destination" type="text" placeholder="Destination city" list="city-list" class="input pl-10"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Date</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">{{ icon('calendar','w-4 h-4') }}</div>
+                <input name="date" type="date" class="input pl-10"/>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary h-12">
+              {{ icon('search','w-4 h-4') }} Search
+            </button>
+          </form>
+          <datalist id="city-list">
+            {% for c in ['Delhi','Mumbai','Bangalore','Chennai','Kolkata','Hyderabad','Goa','Pune','Jaipur'] %}<option value="{{ c }}">{% endfor %}
+          </datalist>
+        </div>
+        {% endfor %}
+
+        <!-- Hotel panel -->
+        <div id="panel-hotel" class="tab-panel hidden">
+          <form method="GET" action="{{ url_for('hotel_search') }}" class="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">City</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">{{ icon('location','w-4 h-4') }}</div>
+                <input name="city" type="text" placeholder="Search hotels in..." class="input pl-10"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Check-in</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-3 flex items-center pointer-events-none text-slate-400">{{ icon('calendar','w-4 h-4') }}</div>
+                <input name="check_in" type="date" class="input pl-10"/>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Category</label>
+              <select name="category" class="input">
+                <option value="">Any Category</option>
+                <option>Budget</option><option>Standard</option><option>Luxury</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary h-12">
+              {{ icon('search','w-4 h-4') }} Search
+            </button>
+          </form>
+        </div>
+
+      {% else %}
+      <!-- Not logged in -->
+      <div class="text-center py-8">
+        <div class="w-16 h-16 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-4">
+          {{ icon('lock','w-8 h-8 text-primary') }}
+        </div>
+        <p class="text-slate-600 font-medium mb-1">Sign in to search and book instantly</p>
+        <p class="text-slate-400 text-sm mb-5">Create a free account and start exploring 500+ routes</p>
+        <div class="flex gap-3 justify-center">
+          <a href="{{ url_for('login') }}" class="btn-outline py-2.5 text-sm">Sign In</a>
+          <a href="{{ url_for('register') }}" class="btn-primary py-2.5 text-sm">Get Started Free →</a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- ─── Popular Routes ─────────────────────────────────────────────────── -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 mb-20">
+  <div class="flex items-end justify-between mb-8">
+    <div>
+      <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Popular Routes</h2>
+      <p class="text-slate-500 mt-1 text-sm">Trending destinations this season</p>
+    </div>
+    <a href="#" class="text-sm font-semibold text-primary hover:underline">View all →</a>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+    {% for name, sub, price, img in [
+      ('London to Paris','Daily departures available','From $45','https://lh3.googleusercontent.com/aida-public/AB6AXuCTNzgludI5VUfgA8ceO3IUJJ1qo25S9n2E_yipyQC-fZlNZ3UsDyOcrniP6i7zwmSQtM7YCZzjx7RUD2T8a3o-xNAgC9MuB8qEyTy2YdVY3E-5p_3eBJ10WLWnv48X0ZjGoD91iKNxcQ-c6qgP-Gy0dbRheR8SrdQ2FblBo272kwCxg0S41naw8n1udmxltVt6_jSQ69d8vfLO2zfceYGXk1eL5wEL-O3qIZJQDD3g8YpKE-L-0IF8MfTsGqI1aqhp7_OJkMc8nBrf'),
+      ('Boston to New York','Quick city express','From $32','https://lh3.googleusercontent.com/aida-public/AB6AXuCJvwMstJdrhXl7p5QWw4snkkom3tSjv-cLum9JCoF9gf0sGqeCEd9nTzKEomodA6shBGBvI0R4WX7e-4kBNz-CvDFykkA-Q0O3L0sACuWHYeyV6iu4jaqQgvVvMKQszY_EWQWD79_AFfCqxs7jzS_uWZVfWfjqfa00UN6yHZz6xHpA7zc1KjKX4Ob557YYeQ6lhwfJ0iv4yXHXqMXM9KYYE4MoQaOgJqiOa2Hn59XiIofiNOJOzgnUzmV_Yp6kDPICAJzQ3x1HseI6'),
+      ('Tokyo to Kyoto','Scenic train journey','From $110','https://lh3.googleusercontent.com/aida-public/AB6AXuAhUWsl6ox4nLWeSmRhzAOe3RHu9aLYgspTVVyfAN11iKHAGu8H4RxUCfdMPA50kz_JY71DHUHa--bu8jAkW6geLV9Kgk8dNk3cSXJpLVHG5KI5MzWMjk2G0DvfZwYEXd7LdghwqhKpgXs67bRKbnS0Azja2s-34vqdN2hkNmtXjuHgvYhxShycv4VY6PcJKryiFvZStAQOTjUYgbJHPE_JgBFd3ilm92AFvZJJB_3aSuMNRmrQbpqBRizVZK-7nZ1quMw229jRtGYc'),
+    ] %}
+    <div class="group relative h-60 rounded-2xl overflow-hidden shadow-card cursor-pointer">
+      <img src="{{ img }}" alt="{{ name }}" class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" loading="lazy"/>
+      <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+      <div class="absolute bottom-0 left-0 right-0 p-5 flex justify-between items-end">
+        <div>
+          <h3 class="text-white font-bold text-lg leading-tight">{{ name }}</h3>
+          <p class="text-white/70 text-sm mt-0.5">{{ sub }}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-amber-400 font-extrabold text-xl">{{ price }}</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- ─── Features ───────────────────────────────────────────────────────── -->
+<section class="bg-white border-y border-slate-100 py-20 mb-0">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6">
+    <div class="text-center mb-14">
+      <h2 class="text-3xl font-extrabold text-slate-900 mb-3">Why TravelGo?</h2>
+      <p class="text-slate-500 max-w-xl mx-auto">Enterprise-grade reliability backed by AWS Cloud infrastructure.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      {% for i_name, title, desc, color in [
+        ('lightning','Lightning Fast','Search across thousands of routes in milliseconds with DynamoDB.','bg-amber-50 text-amber-600'),
+        ('lock','Bank-Grade Security','Every transaction encrypted end-to-end. Your safety is priority.','bg-emerald-50 text-emerald-600'),
+        ('notification','Instant Alerts','Get SMS/Email confirmations via AWS SNS the moment you book.','bg-blue-50 text-blue-600'),
+        ('cloud','Cloud Native','Deployed on AWS EC2 with auto-scaling and CloudWatch monitoring.','bg-primary/5 text-primary'),
+        ('seat','Pick Your Seat','Interactive seat maps for every bus, train, and flight.','bg-purple-50 text-purple-600'),
+        ('ticket','Easy Cancellations','Manage and cancel bookings instantly from your dashboard.','bg-rose-50 text-rose-500'),
+      ] %}
+      <div class="group p-6 rounded-2xl border border-slate-100 hover:border-primary/20 hover:shadow-lift transition-all duration-300 bg-white">
+        <div class="w-12 h-12 {{ color }} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+          {{ icon(i_name,'w-6 h-6') }}
+        </div>
+        <h3 class="font-bold text-slate-900 mb-2">{{ title }}</h3>
+        <p class="text-slate-500 text-sm leading-relaxed">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ─── CTA Banner ─────────────────────────────────────────────────────── -->
+{% if not current_user.is_authenticated %}
+<section class="bg-primary py-20">
+  <div class="max-w-3xl mx-auto px-4 text-center">
+    <h2 class="text-3xl sm:text-4xl font-extrabold text-white mb-4">Ready to travel smarter?</h2>
+    <p class="text-white/70 text-lg mb-8">Join millions of travelers who trust TravelGo for every journey.</p>
+    <a href="{{ url_for('register') }}" class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-primary-dark font-bold px-10 py-4 rounded-xl shadow-lg transition-all duration-200 active:scale-[0.98] text-lg">
+      {{ icon('plane','w-5 h-5') }} Create Free Account →
+    </a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(tab) {
+  // Change panels
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  const panel = document.getElementById('panel-' + tab);
+  if (panel) panel.classList.remove('hidden');
+  // Change tab styles
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('border-primary', 'text-primary');
+    b.classList.add('border-transparent','text-slate-500');
+  });
+  const activeTab = document.getElementById('tab-' + tab);
+  if (activeTab) {
+    activeTab.classList.remove('border-transparent','text-slate-500');
+    activeTab.classList.add('border-primary','text-primary');
+  }
+}
+</script>
+{% endblock %}

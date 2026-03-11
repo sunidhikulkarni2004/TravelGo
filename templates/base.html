@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}TravelGo – Book Your Journey{% endblock %}</title>
+  <meta name="description" content="{% block meta_desc %}TravelGo – Your one-stop platform to book buses, trains, flights and hotels.{% endblock %}" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1a355b',
+            'primary-light': '#2b5286',
+            'primary-dark': '#122444',
+            'accent': '#f59e0b',
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          boxShadow: {
+            card: '0 1px 3px 0 rgba(0,0,0,0.07), 0 1px 2px -1px rgba(0,0,0,0.07)',
+            lift: '0 10px 30px -5px rgba(26,53,91,0.15)',
+          },
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    :root { --c-primary:#1a355b; --c-primary-light:#2b5286; }
+    .nav-link { display:inline-flex; align-items:center; padding:0.5rem 0.75rem; font-size:0.875rem; font-weight:500; border-radius:0.5rem; color:#475569; transition:all 0.15s; text-decoration:none; }
+    .nav-link:hover { color:#1a355b; background:rgba(26,53,91,0.06); }
+    .nav-link.active { color:#1a355b; background:rgba(26,53,91,0.1); font-weight:600; }
+    input[type="date"]::-webkit-calendar-picker-indicator { opacity:0.5; cursor:pointer; }
+    .input { display:block; width:100%; padding:0.75rem 1rem; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:0.75rem; font-size:0.875rem; color:#0f172a; outline:none; transition:all 0.15s; }
+    .input::placeholder { color:#94a3b8; }
+    .input:focus { border-color:#1a355b; box-shadow:0 0 0 3px rgba(26,53,91,0.12); }
+    .btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.75rem 1.5rem; background:#1a355b; color:#fff; font-weight:600; border-radius:0.75rem; box-shadow:0 4px 12px rgba(26,53,91,0.25); border:none; cursor:pointer; transition:all 0.2s; text-decoration:none; }
+    .btn-primary:hover { background:#2b5286; box-shadow:0 8px 24px rgba(26,53,91,0.3); }
+    .btn-primary:active { transform:scale(0.98); }
+    .btn-outline { display:inline-flex; align-items:center; justify-content:center; gap:0.5rem; padding:0.75rem 1.5rem; border:2px solid #1a355b; color:#1a355b; font-weight:600; border-radius:0.75rem; background:transparent; cursor:pointer; transition:all 0.2s; text-decoration:none; }
+    .btn-outline:hover { background:#1a355b; color:#fff; }
+    .card { background:#fff; border-radius:1rem; border:1px solid #f1f5f9; box-shadow:0 1px 3px rgba(0,0,0,0.06); }
+    .shadow-lift { box-shadow:0 10px 30px -5px rgba(26,53,91,0.15); }
+    @keyframes fadeInUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+    .animate-fade-up { animation:fadeInUp 0.4s ease both; }
+    @keyframes scaleIn { from{transform:scale(0.7);opacity:0} to{transform:scale(1);opacity:1} }
+    .animate-scale-in { animation:scaleIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+{%- from '_icons.html' import icon -%}
+
+<!-- ─── Navigation ──────────────────────────────────────────────────── -->
+<header class="sticky top-0 z-50 bg-white border-b border-slate-100 shadow-sm">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+
+    <!-- Logo -->
+    <a href="{{ url_for('index') }}" class="flex items-center gap-2.5 shrink-0">
+      <div class="w-9 h-9 bg-primary rounded-lg flex items-center justify-center shadow-md">
+        {{ icon('plane', 'w-5 h-5 text-white') }}
+      </div>
+      <span class="text-xl font-bold text-primary tracking-tight">TravelGo</span>
+    </a>
+
+    <!-- Desktop Nav -->
+    <nav class="hidden md:flex items-center gap-0.5">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint=='dashboard' %}active{% endif %} flex items-center gap-1.5">
+          {{ icon('dashboard','w-4 h-4') }} Dashboard
+        </a>
+        <a href="{{ url_for('bus_search') }}" class="nav-link {% if request.endpoint=='bus_search' %}active{% endif %} flex items-center gap-1.5">
+          {{ icon('bus','w-4 h-4') }} Bus
+        </a>
+        <a href="{{ url_for('train_search') }}" class="nav-link {% if request.endpoint=='train_search' %}active{% endif %} flex items-center gap-1.5">
+          {{ icon('train','w-4 h-4') }} Train
+        </a>
+        <a href="{{ url_for('flight_search') }}" class="nav-link {% if request.endpoint=='flight_search' %}active{% endif %} flex items-center gap-1.5">
+          {{ icon('plane','w-4 h-4') }} Flight
+        </a>
+        <a href="{{ url_for('hotel_search') }}" class="nav-link {% if request.endpoint=='hotel_search' %}active{% endif %} flex items-center gap-1.5">
+          {{ icon('hotel','w-4 h-4') }} Hotel
+        </a>
+        <a href="{{ url_for('my_bookings') }}" class="nav-link {% if request.endpoint=='my_bookings' %}active{% endif %} flex items-center gap-1.5">
+          {{ icon('ticket','w-4 h-4') }} Bookings
+        </a>
+        <div class="mx-3 h-6 w-px bg-slate-200"></div>
+        <a href="{{ url_for('profile') }}" class="w-9 h-9 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center hover:bg-primary-light transition-colors shadow-md">
+          {{ current_user.name[0].upper() }}
+        </a>
+        <a href="{{ url_for('logout') }}" class="ml-2 text-sm font-medium text-slate-500 hover:text-red-500 flex items-center gap-1 transition-colors px-2 py-1 rounded-lg hover:bg-red-50">
+          {{ icon('logout','w-4 h-4') }} Logout
+        </a>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="px-4 py-2 text-sm font-semibold text-slate-600 hover:text-primary transition-colors">Sign In</a>
+        <a href="{{ url_for('register') }}" class="ml-2 btn-primary py-2 text-sm">Get Started Free</a>
+      {% endif %}
+    </nav>
+
+    <!-- Mobile Menu Button -->
+    <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors">
+      <span id="menu-icon">{{ icon('menu','w-6 h-6') }}</span>
+    </button>
+  </div>
+
+  <!-- Mobile Menu -->
+  <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 px-4 py-3">
+    {% if current_user.is_authenticated %}
+      <div class="flex items-center gap-3 px-3 py-3 mb-2 bg-primary/5 rounded-xl">
+        <div class="w-10 h-10 rounded-full bg-primary text-white font-bold flex items-center justify-center">{{ current_user.name[0].upper() }}</div>
+        <div><p class="font-semibold text-slate-900 text-sm">{{ current_user.name }}</p><p class="text-xs text-slate-500">{{ current_user.email }}</p></div>
+      </div>
+      {% for label, url_name, icon_name in [('Dashboard','dashboard','dashboard'),('Book Bus','bus_search','bus'),('Book Train','train_search','train'),('Book Flight','flight_search','plane'),('Book Hotel','hotel_search','hotel'),('My Bookings','my_bookings','ticket')] %}
+      <a href="{{ url_for(url_name) }}" class="flex items-center gap-3 px-3 py-3 rounded-xl text-slate-700 hover:bg-primary/5 hover:text-primary transition-colors">
+        {{ icon(icon_name,'w-5 h-5') }} <span class="font-medium text-sm">{{ label }}</span>
+      </a>
+      {% endfor %}
+      <a href="{{ url_for('logout') }}" class="flex items-center gap-3 px-3 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-colors mt-1">
+        {{ icon('logout','w-5 h-5') }} <span class="font-medium text-sm">Sign Out</span>
+      </a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="flex items-center justify-center w-full py-3 font-semibold text-primary border border-primary rounded-xl mb-2 hover:bg-primary/5 transition-colors">Sign In</a>
+      <a href="{{ url_for('register') }}" class="flex items-center justify-center w-full py-3 font-semibold text-white bg-primary rounded-xl hover:bg-primary-light transition-colors">Get Started Free</a>
+    {% endif %}
+  </div>
+</header>
+
+<!-- ─── Flash Messages ───────────────────────────────────────────── -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="max-w-4xl mx-auto w-full px-4 pt-4 space-y-2 animate-fade-up" id="flash-container">
+    {% for cat, msg in messages %}
+    <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium border
+      {% if cat=='success' %}bg-emerald-50 border-emerald-200 text-emerald-800
+      {% elif cat=='error' %}bg-red-50 border-red-200 text-red-700
+      {% elif cat=='info' %}bg-blue-50 border-blue-200 text-blue-800
+      {% else %}bg-amber-50 border-amber-200 text-amber-800{% endif %}">
+      {% if cat=='success' %}{{ icon('check-circle','w-5 h-5 shrink-0') }}
+      {% elif cat=='error' %}{{ icon('error','w-5 h-5 shrink-0') }}
+      {% elif cat=='info' %}{{ icon('info','w-5 h-5 shrink-0') }}
+      {% else %}{{ icon('warning','w-5 h-5 shrink-0') }}{% endif %}
+      <span class="flex-1">{{ msg }}</span>
+      <button onclick="this.parentElement.remove()" class="opacity-50 hover:opacity-100 transition-opacity ml-2">
+        {{ icon('close','w-4 h-4') }}
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ─── Main Content ─────────────────────────────────────────────── -->
+<main class="flex-1">
+  {% block content %}{% endblock %}
+</main>
+
+<!-- ─── Footer ──────────────────────────────────────────────────── -->
+<footer class="bg-primary text-white mt-20">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid grid-cols-2 md:grid-cols-4 gap-10">
+    <div class="col-span-2 md:col-span-1">
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-9 h-9 bg-white/15 rounded-lg flex items-center justify-center">
+          {{ icon('plane','w-5 h-5 text-white') }}
+        </div>
+        <span class="text-white font-bold text-lg">TravelGo</span>
+      </div>
+      <p class="text-sm text-white/60 leading-relaxed max-w-xs">Your one-stop platform for buses, trains, flights &amp; hotels. Powered by AWS Cloud.</p>
+      <div class="flex gap-2 mt-5">
+        <span class="inline-flex items-center gap-1.5 bg-white/10 text-white/70 text-xs font-medium px-3 py-1.5 rounded-full">
+          {{ icon('cloud','w-3 h-3') }} AWS Cloud
+        </span>
+        <span class="inline-flex items-center gap-1.5 bg-white/10 text-white/70 text-xs font-medium px-3 py-1.5 rounded-full">
+          {{ icon('lock','w-3 h-3') }} Secure
+        </span>
+      </div>
+    </div>
+    <div>
+      <h4 class="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Book Travel</h4>
+      <ul class="space-y-3 text-sm text-white/60">
+        <li><a href="{{ url_for('bus_search') }}" class="hover:text-white transition-colors flex items-center gap-2">{{ icon('bus','w-3.5 h-3.5') }} Bus Tickets</a></li>
+        <li><a href="{{ url_for('train_search') }}" class="hover:text-white transition-colors flex items-center gap-2">{{ icon('train','w-3.5 h-3.5') }} Train Tickets</a></li>
+        <li><a href="{{ url_for('flight_search') }}" class="hover:text-white transition-colors flex items-center gap-2">{{ icon('plane','w-3.5 h-3.5') }} Flights</a></li>
+        <li><a href="{{ url_for('hotel_search') }}" class="hover:text-white transition-colors flex items-center gap-2">{{ icon('hotel','w-3.5 h-3.5') }} Hotels</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4 class="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Account</h4>
+      <ul class="space-y-3 text-sm text-white/60">
+        {% if current_user.is_authenticated %}
+        <li><a href="{{ url_for('dashboard') }}" class="hover:text-white transition-colors">Dashboard</a></li>
+        <li><a href="{{ url_for('my_bookings') }}" class="hover:text-white transition-colors">My Bookings</a></li>
+        <li><a href="{{ url_for('profile') }}" class="hover:text-white transition-colors">Profile</a></li>
+        <li><a href="{{ url_for('logout') }}" class="hover:text-white transition-colors">Sign Out</a></li>
+        {% else %}
+        <li><a href="{{ url_for('login') }}" class="hover:text-white transition-colors">Sign In</a></li>
+        <li><a href="{{ url_for('register') }}" class="hover:text-white transition-colors">Register</a></li>
+        {% endif %}
+      </ul>
+    </div>
+    <div>
+      <h4 class="text-white font-semibold mb-5 text-sm uppercase tracking-wider">Cloud Stack</h4>
+      <ul class="space-y-3 text-sm text-white/60">
+        <li>AWS EC2</li>
+        <li>DynamoDB</li>
+        <li>AWS SNS</li>
+        <li>CloudWatch</li>
+      </ul>
+    </div>
+  </div>
+  <div class="border-t border-white/10 px-4 py-5 text-center text-xs text-white/40">
+    © {{ now.year }} TravelGo — Built on AWS Cloud. All rights reserved.
+  </div>
+</footer>
+
+<script>
+  // Mobile menu
+  const btn = document.getElementById('mobile-menu-btn');
+  const menu = document.getElementById('mobile-menu');
+  if (btn && menu) btn.addEventListener('click', () => menu.classList.toggle('hidden'));
+
+  // Auto-dismiss flash messages
+  setTimeout(() => {
+    const fc = document.getElementById('flash-container');
+    if (fc) fc.style.transition = 'opacity 0.5s', fc.style.opacity = '0', setTimeout(() => fc.remove(), 500);
+  }, 5000);
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

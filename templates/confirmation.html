@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% from '_icons.html' import icon %}
+{% block title %}Booking Confirmed – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 py-12">
+
+  <!-- Success banner -->
+  <div class="text-center mb-10 animate-fade-up">
+    <div class="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-5 animate-scale-in shadow-lg">
+      {{ icon('check-circle','w-12 h-12 text-emerald-500') }}
+    </div>
+    <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Booking Confirmed!</h1>
+    <p class="text-slate-500">Your trip is booked. Below are your travel details.</p>
+  </div>
+
+  <!-- Ticket card -->
+  <div class="card shadow-lift overflow-hidden mb-6 animate-fade-up" style="animation-delay:0.1s">
+    <!-- Top green strip -->
+    <div class="bg-emerald-500 px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2 text-white">
+        {{ icon('check','w-4 h-4') }}
+        <span class="text-sm font-bold">CONFIRMED</span>
+      </div>
+      <span class="text-white/70 text-xs font-mono">{{ booking.BookingID[:12].upper() }}</span>
+    </div>
+
+    {% set t = booking.get('TransportType','bus')|lower %}
+    {% if t == 'hotel' %}
+    <!-- Hotel ticket -->
+    <div class="p-6">
+      <div class="flex items-start gap-4 mb-5">
+        <div class="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center shrink-0">
+          {{ icon('hotel','w-6 h-6 text-emerald-600') }}
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Hotel Booking</p>
+          <h2 class="text-xl font-extrabold text-slate-900">{{ booking.get('HotelName','Hotel') }}</h2>
+          <p class="text-slate-500 text-sm flex items-center gap-1">{{ icon('location','w-3.5 h-3.5') }} {{ booking.get('City','') }}</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-4 bg-slate-50 rounded-xl p-4">
+        <div class="text-center">
+          <p class="text-xs text-slate-400 mb-1">Check-in</p>
+          <p class="font-bold text-slate-900 text-sm">{{ booking.get('CheckIn','--') }}</p>
+        </div>
+        <div class="text-center border-x border-slate-200">
+          <p class="text-xs text-slate-400 mb-1">Rooms</p>
+          <p class="font-bold text-slate-900 text-sm">{{ booking.get('Rooms',1) }}</p>
+        </div>
+        <div class="text-center">
+          <p class="text-xs text-slate-400 mb-1">Check-out</p>
+          <p class="font-bold text-slate-900 text-sm">{{ booking.get('CheckOut','--') }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% else %}
+    <!-- Transport ticket -->
+    <div class="p-6">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center
+          {% if t=='bus' %}bg-blue-100 text-blue-600{% elif t=='train' %}bg-indigo-100 text-indigo-600{% else %}bg-sky-100 text-sky-600{% endif %}">
+          {{ icon(t if t in ['bus','train'] else 'plane','w-5 h-5') }}
+        </div>
+        <div>
+          <p class="text-xs text-slate-400 uppercase tracking-wider">{{ t|title }} Ticket</p>
+          <p class="font-bold text-slate-800">{{ booking.get('Operator') or booking.get('Airline') or booking.get('TrainName','') }}</p>
+        </div>
+      </div>
+
+      <!-- Route timeline -->
+      <div class="flex items-center justify-between gap-4 mb-5">
+        <div>
+          <p class="text-3xl font-extrabold text-slate-900">{{ booking.get('DepartureTime','--:--') }}</p>
+          <p class="text-sm font-semibold text-slate-600 mt-1">{{ booking.Source }}</p>
+          <p class="text-xs text-slate-400">{{ booking.get('TravelDate','') }}</p>
+        </div>
+        <div class="flex-1 flex flex-col items-center px-3">
+          <p class="text-xs text-slate-400 mb-3">{{ booking.get('Duration','') }}</p>
+          <div class="relative w-full flex items-center">
+            <div class="w-3 h-3 rounded-full border-2 {% if t=='bus' %}border-blue-500{% elif t=='train' %}border-indigo-500{% else %}border-sky-500{% endif %} bg-white shrink-0"></div>
+            <div class="flex-1 border-t-2 border-dashed border-slate-300"></div>
+            <div class="mx-2 shrink-0 {% if t=='bus' %}text-blue-400{% elif t=='train' %}text-indigo-400{% else %}text-sky-400{% endif %}">
+              {{ icon(t if t in ['bus','train'] else 'plane','w-5 h-5') }}
+            </div>
+            <div class="flex-1 border-t-2 border-dashed border-slate-300"></div>
+            <div class="w-3 h-3 rounded-full border-2 border-slate-400 bg-white shrink-0"></div>
+          </div>
+        </div>
+        <div class="text-right">
+          <p class="text-3xl font-extrabold text-slate-900">{{ booking.get('ArrivalTime','--:--') }}</p>
+          <p class="text-sm font-semibold text-slate-600 mt-1">{{ booking.Destination }}</p>
+        </div>
+      </div>
+
+      <!-- Seats -->
+      {% if booking.get('Seats') %}
+      <div class="mb-4">
+        <p class="text-xs text-slate-400 uppercase tracking-wider mb-2">Seats</p>
+        <div class="flex flex-wrap gap-2">
+          {% for seat in booking.Seats %}
+          <span class="bg-primary/10 text-primary text-sm font-bold px-3 py-1.5 rounded-lg">{{ seat }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Dashed separator + QR -->
+    <div class="relative mx-6 border-t border-dashed border-slate-200">
+      <div class="absolute -left-8 -top-3 w-6 h-6 rounded-full bg-slate-50 border border-slate-200"></div>
+      <div class="absolute -right-8 -top-3 w-6 h-6 rounded-full bg-slate-50 border border-slate-200"></div>
+    </div>
+    <div class="p-6 flex items-center justify-between gap-6 bg-slate-50/50">
+      <div class="space-y-2 text-sm">
+        <div class="flex justify-between gap-6">
+          <span class="text-slate-400">Payment</span>
+          <span class="font-semibold text-slate-700 capitalize">{{ booking.get('PaymentMethod','Card') }}</span>
+        </div>
+        <div class="flex justify-between gap-6">
+          <span class="text-slate-400">Amount</span>
+          <span class="font-extrabold text-primary text-lg">₹{{ '{:,}'.format(booking.TotalPrice|int) }}</span>
+        </div>
+        <div class="flex justify-between gap-6">
+          <span class="text-slate-400">Status</span>
+          <span class="font-bold text-emerald-600">{{ booking.BookingStatus }}</span>
+        </div>
+      </div>
+      <!-- QR Placeholder -->
+      <div class="w-20 h-20 bg-white border-2 border-slate-200 rounded-xl shrink-0 flex items-center justify-center">
+        {{ icon('qr','w-12 h-12 text-slate-400') }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Travel guidelines -->
+  <div class="card p-5 mb-6 animate-fade-up" style="animation-delay:0.2s">
+    <h3 class="font-bold text-slate-900 text-sm mb-4 flex items-center gap-2">
+      {{ icon('info','w-4 h-4 text-primary') }} Travel Guidelines
+    </h3>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {% for i_name, text in [
+        ('id','Carry valid government-issued photo ID'),
+        ('clock','Arrive 30 minutes before departure'),
+        ('luggage','Standard baggage: 15kg check-in + 7kg cabin'),
+        ('notification','Confirmation sent via AWS SNS'),
+      ] %}
+      <div class="flex items-start gap-2.5 text-sm text-slate-600">
+        <div class="w-7 h-7 bg-primary/10 text-primary rounded-lg flex items-center justify-center shrink-0 mt-0.5">
+          {{ icon(i_name,'w-3.5 h-3.5') }}
+        </div>
+        {{ text }}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- AWS SNS notice -->
+  <div class="flex items-center gap-3 bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-8 text-sm text-blue-700 animate-fade-up" style="animation-delay:0.25s">
+    {{ icon('notification','w-5 h-5 text-blue-500 shrink-0') }}
+    <span>A booking confirmation has been dispatched via <strong>AWS SNS</strong> to your registered email and phone number.</span>
+  </div>
+
+  <!-- Action buttons -->
+  <div class="flex gap-3 flex-wrap animate-fade-up" style="animation-delay:0.3s">
+    <a href="{{ url_for('my_bookings') }}" class="btn-primary flex-1 sm:flex-none justify-center">
+      {{ icon('ticket','w-5 h-5') }} My Bookings
+    </a>
+    <button onclick="window.print()" class="flex-1 sm:flex-none btn-outline justify-center">
+      {{ icon('download','w-5 h-5') }} Download Ticket
+    </button>
+    <a href="{{ url_for('dashboard') }}" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3 text-slate-600 bg-white border border-slate-200 rounded-xl font-semibold hover:bg-slate-50 hover:border-slate-300 transition-all">
+      {{ icon('home','w-5 h-5') }} Dashboard
+    </a>
+  </div>
+</div>
+{% endblock %}

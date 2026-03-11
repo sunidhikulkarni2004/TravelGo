@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}My Profile – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-10">
+  <div class="flex items-center gap-3 mb-8">
+    <a href="{{ url_for('dashboard') }}" class="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors">←</a>
+    <h1 class="text-2xl font-extrabold text-gray-900">My Profile</h1>
+  </div>
+
+  <!-- Profile Card -->
+  <div class="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden mb-6 animate-slide-up">
+    <!-- Header -->
+    <div class="bg-gradient-to-br from-primary-600 to-blue-500 px-8 py-10 text-white text-center">
+      <div class="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center text-4xl mx-auto mb-4">
+        {{ current_user.name[0].upper() }}
+      </div>
+      <h2 class="text-2xl font-bold">{{ current_user.name }}</h2>
+      <p class="text-white/70 text-sm mt-1">{{ current_user.email }}</p>
+      <span class="inline-block mt-3 bg-white/15 border border-white/20 text-white text-xs font-semibold px-3 py-1 rounded-full">
+        ✈️ TravelGo Member
+      </span>
+    </div>
+
+    <!-- Details -->
+    <div class="p-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Full Name</div>
+        <div class="text-gray-900 font-semibold text-lg">{{ current_user.name }}</div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Email Address</div>
+        <div class="text-gray-900 font-semibold text-lg">{{ current_user.email }}</div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">User ID</div>
+        <div class="text-gray-500 font-mono text-sm">{{ current_user.id }}</div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1">Total Bookings</div>
+        <div class="text-primary-600 font-extrabold text-2xl">{{ booking_count }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="grid grid-cols-3 gap-4 mb-6 animate-slide-up" style="animation-delay:0.1s">
+    {% for label, count, icon, color in [
+      ('Confirmed', confirmed_count, '✅', 'from-green-400 to-teal-500'),
+      ('Cancelled', cancelled_count, '❌', 'from-red-400 to-pink-500'),
+      ('Total Spent', '₹{:,.0f}'.format(total_spent), '💰', 'from-primary-500 to-blue-600'),
+    ] %}
+    <div class="bg-gradient-to-br {{ color }} text-white rounded-2xl p-5 text-center shadow-md">
+      <div class="text-2xl mb-2">{{ icon }}</div>
+      <div class="text-xl font-extrabold">{{ count }}</div>
+      <div class="text-white/70 text-xs mt-1">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Actions -->
+  <div class="bg-white rounded-2xl shadow-card border border-gray-100 p-6 animate-slide-up" style="animation-delay:0.2s">
+    <h3 class="font-bold text-gray-900 mb-4">Account Actions</h3>
+    <div class="space-y-3">
+      <a href="{{ url_for('my_bookings') }}"
+        class="flex items-center justify-between p-4 bg-gray-50 hover:bg-primary-50 hover:border-primary-200 border border-transparent rounded-xl transition-all group">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">📋</span>
+          <div>
+            <div class="font-semibold text-gray-800 group-hover:text-primary-700">View All Bookings</div>
+            <div class="text-xs text-gray-400">See your complete travel history</div>
+          </div>
+        </div>
+        <span class="text-gray-400 group-hover:text-primary-600">→</span>
+      </a>
+      <a href="{{ url_for('dashboard') }}"
+        class="flex items-center justify-between p-4 bg-gray-50 hover:bg-blue-50 hover:border-blue-200 border border-transparent rounded-xl transition-all group">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🏠</span>
+          <div>
+            <div class="font-semibold text-gray-800 group-hover:text-blue-700">Go to Dashboard</div>
+            <div class="text-xs text-gray-400">Book your next journey</div>
+          </div>
+        </div>
+        <span class="text-gray-400 group-hover:text-blue-600">→</span>
+      </a>
+      <a href="{{ url_for('logout') }}"
+        class="flex items-center justify-between p-4 bg-gray-50 hover:bg-red-50 hover:border-red-200 border border-transparent rounded-xl transition-all group">
+        <div class="flex items-center gap-3">
+          <span class="text-2xl">🚪</span>
+          <div>
+            <div class="font-semibold text-gray-800 group-hover:text-red-600">Sign Out</div>
+            <div class="text-xs text-gray-400">Logout from your TravelGo account</div>
+          </div>
+        </div>
+        <span class="text-gray-400 group-hover:text-red-500">→</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

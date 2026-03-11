@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Hotel Search – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-10">
+  <div class="flex items-center gap-3 mb-8">
+    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-teal-400 to-green-600 flex items-center justify-center text-2xl shadow-md">🏨</div>
+    <div>
+      <h1 class="text-2xl font-extrabold text-gray-900">Hotels</h1>
+      <p class="text-gray-500 text-sm">Find luxury, budget & boutique stays</p>
+    </div>
+  </div>
+
+  <!-- Search Form -->
+  <div class="bg-white rounded-2xl shadow-card border border-gray-100 p-6 mb-8 animate-fade-in">
+    <form method="POST" action="{{ url_for('hotel_search') }}" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+      <div class="md:col-span-2">
+        <label class="label-sm">City</label>
+        <input name="city" required placeholder="e.g. Goa" value="{{ query.get('city','') }}" class="input-field mt-1" list="city-list"/>
+      </div>
+      <div>
+        <label class="label-sm">Category</label>
+        <select name="category" class="input-field mt-1">
+          <option value="" {% if not query.get('category') %}selected{% endif %}>Any</option>
+          {% for cat in ['Luxury','Budget','Hostel'] %}
+          <option {% if query.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="label-sm">Budget (₹/night)</label>
+        <select name="budget" class="input-field mt-1">
+          <option value="" {% if not query.get('budget') %}selected{% endif %}>Any</option>
+          <option value="0-2000" {% if query.get('budget')=='0-2000' %}selected{% endif %}>Under ₹2,000</option>
+          <option value="2000-5000" {% if query.get('budget')=='2000-5000' %}selected{% endif %}>₹2,000–5,000</option>
+          <option value="5000-10000" {% if query.get('budget')=='5000-10000' %}selected{% endif %}>₹5,000–10,000</option>
+          <option value="10000+" {% if query.get('budget')=='10000+' %}selected{% endif %}>₹10,000+</option>
+        </select>
+      </div>
+      <div class="flex items-end">
+        <button type="submit" class="btn-search w-full" style="background:linear-gradient(to right,#14b8a6,#16a34a)">🔍 Search Hotels</button>
+      </div>
+    </form>
+    <datalist id="city-list">
+      {% for c in ['Bangalore','Mumbai','Delhi','Goa','Chennai','Hyderabad','Jaipur','Kolkata'] %}<option value="{{ c }}">{% endfor %}
+    </datalist>
+  </div>
+
+  {% if results %}
+  <div class="flex items-center justify-between mb-4">
+    <p class="text-gray-600"><span class="text-teal-600 font-bold">{{ results|length }}</span> hotel{{ 's' if results|length>1 else '' }} in {{ query.get('city','') }}</p>
+    <span class="text-xs bg-teal-50 text-teal-600 px-3 py-1 rounded-full font-medium">Sorted by Price</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for hotel in results|sort(attribute='Price') %}
+    <div class="bg-white rounded-2xl shadow-card border border-gray-100 overflow-hidden hover:shadow-xl hover:border-teal-200 transition-all group animate-slide-up">
+      <!-- Hotel image placeholder -->
+      <div class="h-40 bg-gradient-to-br
+        {% if hotel.Category == 'Luxury' %}from-yellow-400 to-orange-400
+        {% elif hotel.Category == 'Budget' %}from-blue-300 to-primary-400
+        {% else %}from-purple-300 to-pink-400{% endif %}
+        flex items-center justify-center text-6xl group-hover:scale-105 transition-transform relative overflow-hidden">
+        {{ '🏰' if hotel.Category == 'Luxury' else '🏠' if hotel.Category == 'Budget' else '🏡' }}
+        <span class="absolute top-3 right-3 bg-white/80 text-xs font-bold px-2 py-1 rounded-full text-gray-700">
+          {{ hotel.Category }}
+        </span>
+      </div>
+      <div class="p-5">
+        <div class="flex items-start justify-between mb-2">
+          <div>
+            <h3 class="font-bold text-gray-900 text-lg leading-tight">{{ hotel.Name }}</h3>
+            <p class="text-sm text-gray-500">📍 {{ hotel.City }}</p>
+          </div>
+          <div class="text-right shrink-0 ml-2">
+            <div class="text-2xl font-extrabold text-teal-600">₹{{ '{:,}'.format(hotel.Price) }}</div>
+            <div class="text-xs text-gray-400">per night</div>
+          </div>
+        </div>
+        <!-- Rating -->
+        <div class="flex items-center gap-1 mb-3">
+          {% set rating = hotel.Rating|float %}
+          {% for i in range(5) %}
+          <span class="text-sm {{ 'text-yellow-400' if i < rating|int else 'text-gray-200' }}">★</span>
+          {% endfor %}
+          <span class="text-sm text-gray-600 ml-1 font-medium">{{ hotel.Rating }}</span>
+          <span class="text-xs text-gray-400 ml-1">({{ hotel.RoomsAvailable }} rooms available)</span>
+        </div>
+        <!-- Amenities -->
+        <div class="flex flex-wrap gap-1.5 mb-4">
+          {% for amenity in hotel.Amenities[:4] %}
+          <span class="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">{{ amenity }}</span>
+          {% endfor %}
+        </div>
+        <!-- Book form -->
+        <form method="POST" action="{{ url_for('booking_summary') }}" class="flex gap-2">
+          <input type="hidden" name="booking_type" value="hotel" />
+          <input type="hidden" name="hotel_id" value="{{ hotel.HotelID }}" />
+          <input type="date" name="check_in" required class="flex-1 text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-400"
+            value="{{ query.get('check_in','') }}" placeholder="Check-in" />
+          <input type="date" name="check_out" required class="flex-1 text-sm border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-400"
+            value="{{ query.get('check_out','') }}" placeholder="Check-out" />
+          <input type="hidden" name="rooms" value="1" />
+          <button type="submit" class="text-white text-sm font-semibold px-4 py-1.5 rounded-xl whitespace-nowrap transition-all hover:shadow-md active:scale-95"
+            style="background:linear-gradient(to right,#14b8a6,#16a34a)">
+            Book →
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% elif request.method == 'POST' %}
+  <div class="text-center py-16">
+    <div class="text-6xl mb-4">🏨</div>
+    <p class="text-lg font-semibold text-gray-500">No hotels found</p>
+    <p class="text-sm text-gray-400 mt-2">Try: Bangalore, Mumbai, Delhi, Goa</p>
+  </div>
+  {% else %}
+  <div class="text-center py-16 text-gray-300">
+    <div class="text-7xl mb-4">🏨</div>
+    <p class="text-gray-400 font-medium">Search hotels by city</p>
+    <p class="text-sm text-gray-300 mt-1">Try: Goa, Bangalore, Mumbai, Delhi</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

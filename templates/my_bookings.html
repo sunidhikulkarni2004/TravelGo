@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% from '_icons.html' import icon %}
+{% block title %}My Bookings – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center gap-4 mb-8">
+    <div class="flex-1">
+      <h1 class="text-2xl font-extrabold text-slate-900">My Bookings</h1>
+      <p class="text-slate-500 text-sm mt-1">All your trips in one place</p>
+    </div>
+    <a href="{{ url_for('bus_search') }}" class="btn-primary py-2.5 text-sm self-start sm:self-center">
+      {{ icon('plane','w-4 h-4') }} Book New Trip
+    </a>
+  </div>
+
+  {% if bookings %}
+  <!-- Summary stats -->
+  <div class="grid grid-cols-3 gap-4 mb-8">
+    {% set confirmed = bookings|selectattr('BookingStatus','eq','CONFIRMED')|list %}
+    {% set cancelled = bookings|selectattr('BookingStatus','eq','CANCELLED')|list %}
+    {% for label, count, color in [
+      ('Total Trips', bookings|length, 'bg-primary text-white'),
+      ('Confirmed', confirmed|length, 'bg-emerald-50 text-emerald-700 border border-emerald-100'),
+      ('Cancelled', cancelled|length, 'bg-red-50 text-red-600 border border-red-100'),
+    ] %}
+    <div class="rounded-2xl {{ color }} p-4 text-center">
+      <p class="text-3xl font-extrabold">{{ count }}</p>
+      <p class="text-sm font-medium opacity-80 mt-0.5">{{ label }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Filter tabs -->
+  <div class="flex gap-2 mb-6 overflow-x-auto pb-1">
+    {% for label in ['All','Confirmed','Cancelled','Bus','Train','Flight','Hotel'] %}
+    <button onclick="filterBookings('{{ label.lower() }}')" id="filter-{{ label.lower() }}"
+      class="filter-btn shrink-0 text-sm font-semibold px-4 py-2 rounded-full border transition-all {% if loop.first %}bg-primary text-white border-primary{% else %}bg-white text-slate-600 border-slate-200 hover:border-primary hover:text-primary{% endif %}">
+      {{ label }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Bookings list -->
+  <div class="space-y-4" id="booking-list">
+    {% for b in bookings %}
+    {% set t = b.TransportType|lower if b.TransportType else 'bus' %}
+    {% set status = b.BookingStatus|lower %}
+    <div class="booking-card card hover:shadow-lift transition-all duration-200 overflow-hidden"
+      data-type="{{ t }}" data-status="{{ status }}">
+
+      <!-- Top image strip for hotel, or color line for transport -->
+      {% if t == 'hotel' %}
+      <div class="h-24 bg-gradient-to-r from-emerald-500 to-teal-600 relative overflow-hidden">
+        <div class="absolute inset-0 opacity-20">
+          <svg width="100%" height="100%"><defs><pattern id="hpat" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="2" fill="white"/></pattern></defs><rect width="100%" height="100%" fill="url(#hpat)"/></svg>
+        </div>
+        <div class="absolute inset-0 flex items-center px-5 justify-between">
+          <div class="flex items-center gap-3">
+            {{ icon('hotel','w-8 h-8 text-white opacity-80') }}
+            <div>
+              <p class="text-white font-bold text-lg">{{ b.get('HotelName','Hotel Stay') }}</p>
+              <p class="text-white/70 text-sm">{{ b.get('City','') }}</p>
+            </div>
+          </div>
+          <span class="text-xs font-bold upper px-3 py-1.5 rounded-full backdrop-blur-sm
+            {% if b.BookingStatus=='CONFIRMED' %}bg-white/20 text-white border border-white/30
+            {% else %}bg-red-500/80 text-white{% endif %}">
+            {{ b.BookingStatus }}
+          </span>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="p-5">
+        {% if t != 'hotel' %}
+        <div class="flex items-start justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0
+              {% if t=='bus' %}bg-blue-50 text-blue-600
+              {% elif t=='train' %}bg-indigo-50 text-indigo-600
+              {% else %}bg-sky-50 text-sky-600{% endif %}">
+              {{ icon(t if t in ['bus','train'] else 'plane','w-6 h-6') }}
+            </div>
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider
+                {% if b.BookingStatus=='CONFIRMED' %}text-emerald-600{% else %}text-red-500{% endif %}">
+                {{ b.BookingStatus }}
+              </span>
+              <p class="font-extrabold text-slate-900 text-lg">{{ b.Source }} → {{ b.Destination }}</p>
+              <p class="text-slate-500 text-sm">{{ b.TravelDate }}{% if b.DepartureTime %} · {{ b.DepartureTime }}{% endif %}{% if b.TransportType %} · {{ b.TransportType|title }}{% endif %}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <p class="text-2xl font-extrabold text-primary">₹{{ '{:,}'.format(b.TotalPrice) }}</p>
+            <p class="text-xs text-slate-400">Total paid</p>
+          </div>
+        </div>
+        <!-- Route visual -->
+        <div class="flex items-center gap-3 py-3 px-4 bg-slate-50 rounded-xl mb-4">
+          <div class="text-center">
+            <p class="text-sm font-bold text-slate-900">{{ b.DepartureTime or '--:--' }}</p>
+            <p class="text-xs text-slate-500">{{ b.Source }}</p>
+          </div>
+          <div class="flex-1 flex items-center">
+            <div class="flex-1 h-px border-t border-dashed border-slate-300"></div>
+            {% if t=='bus' %}{{ icon('bus','w-4 h-4 text-blue-400 mx-2') }}
+            {% elif t=='train' %}{{ icon('train','w-4 h-4 text-indigo-400 mx-2') }}
+            {% else %}{{ icon('plane','w-4 h-4 text-sky-400 mx-2') }}{% endif %}
+            <div class="flex-1 h-px border-t border-dashed border-slate-300"></div>
+          </div>
+          <div class="text-center">
+            <p class="text-sm font-bold text-slate-900">{{ b.ArrivalTime or '--:--' }}</p>
+            <p class="text-xs text-slate-500">{{ b.Destination }}</p>
+          </div>
+        </div>
+        {% else %}
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-sm text-slate-500">Check-in: <span class="font-semibold text-slate-800">{{ b.get('CheckIn','--') }}</span></p>
+            <p class="text-sm text-slate-500">Check-out: <span class="font-semibold text-slate-800">{{ b.get('CheckOut','--') }}</span></p>
+          </div>
+          <p class="text-2xl font-extrabold text-primary">₹{{ '{:,}'.format(b.TotalPrice) }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Booking ID + Actions -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-50">
+          <div>
+            <p class="text-xs text-slate-400">Booking ID</p>
+            <p class="text-xs font-mono font-bold text-slate-600">{{ b.BookingID[:10].upper() }}...</p>
+          </div>
+          <div class="flex gap-2">
+            {% if b.BookingStatus == 'CONFIRMED' %}
+            <a href="{{ url_for('confirmation', booking_id=b.BookingID) }}"
+              class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-primary border border-primary/30 bg-primary/5 rounded-xl hover:bg-primary hover:text-white transition-all">
+              {{ icon('download','w-3.5 h-3.5') }} Ticket
+            </a>
+            <form method="POST" action="{{ url_for('cancel_booking', booking_id=b.BookingID) }}" onsubmit="return confirm('Cancel this booking?')">
+              <button type="submit" class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-red-500 border border-red-200 rounded-xl hover:bg-red-50 transition-all">
+                {{ icon('close','w-3.5 h-3.5') }} Cancel
+              </button>
+            </form>
+            {% else %}
+            <span class="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-400 border border-slate-100 rounded-xl bg-slate-50">
+              {{ icon('close','w-3.5 h-3.5') }} Cancelled
+            </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="card p-20 text-center">
+    <div class="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto mb-6">
+      {{ icon('globe','w-10 h-10 text-primary') }}
+    </div>
+    <h2 class="text-xl font-extrabold text-slate-900 mb-3">No bookings yet</h2>
+    <p class="text-slate-500 text-sm mb-8 max-w-xs mx-auto">Your confirmed trips will appear here. Start by searching for your next destination!</p>
+    <div class="flex gap-3 justify-center flex-wrap">
+      <a href="{{ url_for('bus_search') }}" class="btn-primary text-sm py-2.5">{{ icon('bus','w-4 h-4') }} Book Bus</a>
+      <a href="{{ url_for('flight_search') }}" class="btn-outline text-sm py-2.5">{{ icon('plane','w-4 h-4') }} Book Flight</a>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function filterBookings(filter) {
+  // update button styles
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.remove('bg-primary','text-white','border-primary');
+    b.classList.add('bg-white','text-slate-600','border-slate-200');
+  });
+  const active = document.getElementById('filter-' + filter);
+  if (active) {
+    active.classList.remove('bg-white','text-slate-600','border-slate-200');
+    active.classList.add('bg-primary','text-white','border-primary');
+  }
+  // filter cards
+  document.querySelectorAll('.booking-card').forEach(card => {
+    const type = card.dataset.type;
+    const status = card.dataset.status;
+    const show = filter === 'all' || type === filter || status === filter;
+    card.style.display = show ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% from '_icons.html' import icon %}
+{% block title %}Search Trains – TravelGo{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-8">
+  <!-- Header -->
+  <div class="flex items-center gap-4 mb-8">
+    <a href="{{ url_for('dashboard') }}" class="w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-primary hover:border-primary transition-all shadow-sm">
+      {{ icon('arrow-back','w-5 h-5') }}
+    </a>
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900">Search Trains</h1>
+      <p class="text-slate-500 text-sm">Express, Rajdhani, Shatabdi &amp; more</p>
+    </div>
+  </div>
+
+  <!-- Search Form -->
+  <div class="card p-6 mb-8 shadow-lift">
+    <form method="POST" action="{{ url_for('train_search') }}" class="space-y-4">
+      <!-- Class selector -->
+      <div class="flex gap-2 mb-2">
+        {% for cls in ['Sleeper','3A','2A','1A'] %}
+        <label class="flex items-center gap-1.5 cursor-pointer">
+          <input type="radio" name="travel_class" value="{{ cls }}" {% if loop.first %}checked{% endif %} class="accent-primary"/>
+          <span class="text-sm font-medium text-slate-600">{{ cls }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="h-px bg-slate-100 mb-2"></div>
+      <div class="relative">
+        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">{{ icon('location','w-5 h-5') }}</div>
+        <input name="source" required type="text" placeholder="From — Station or city" value="{{ query.get('source','') }}" list="station-list" class="input pl-11 h-12 text-base"/>
+      </div>
+      <!-- Swap -->
+      <div class="flex justify-center -my-2 relative z-10">
+        <button type="button" onclick="swapFields()" class="w-10 h-10 bg-primary text-white rounded-full shadow-md flex items-center justify-center hover:bg-primary-light transition-colors active:scale-95">
+          {{ icon('swap','w-5 h-5') }}
+        </button>
+      </div>
+      <div class="relative">
+        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">{{ icon('location','w-5 h-5') }}</div>
+        <input name="destination" required type="text" placeholder="To — Station or city" value="{{ query.get('destination','') }}" list="station-list" class="input pl-11 h-12 text-base"/>
+      </div>
+      <div class="relative">
+        <div class="absolute inset-y-0 left-3.5 flex items-center pointer-events-none text-slate-400">{{ icon('calendar','w-5 h-5') }}</div>
+        <input name="date" type="date" value="{{ query.get('date','') }}" class="input pl-11 h-12 text-base"/>
+      </div>
+      <button type="submit" class="w-full btn-primary h-12 text-base">
+        {{ icon('search','w-5 h-5') }} Search Trains
+      </button>
+    </form>
+    <datalist id="station-list">
+      {% for c in ['Delhi','Mumbai','Bangalore','Chennai','Kolkata','Hyderabad','Pune','Jaipur','Goa','Agra'] %}<option value="{{ c }}">{% endfor %}
+    </datalist>
+  </div>
+
+  <!-- Results -->
+  {% if results %}
+  <div class="flex items-center justify-between mb-5">
+    <p class="text-slate-700 font-semibold"><span class="text-primary">{{ results|length }}</span> train{{ 's' if results|length > 1 }} found {% if query.get('source') %}· {{ query.source }} → {{ query.destination }}{% endif %}</p>
+    <span class="text-xs bg-primary/10 text-primary px-3 py-1 rounded-full font-semibold">Best match first</span>
+  </div>
+  <div class="space-y-4">
+    {% for train in results %}
+    <div class="card hover:shadow-lift transition-all duration-200 overflow-hidden">
+      <div class="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-50">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center">
+            {{ icon('train','w-5 h-5 text-white') }}
+          </div>
+          <div>
+            <p class="font-bold text-slate-900">{{ train.TrainName }}</p>
+            <p class="text-xs text-slate-400">Train #{{ train.TrainNumber }} · {{ train.TrainType }}</p>
+          </div>
+        </div>
+        <div class="text-right">
+          <span class="text-xs bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-full border border-emerald-100">Running</span>
+        </div>
+      </div>
+      <div class="px-5 py-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="text-center">
+            <p class="text-2xl font-extrabold text-slate-900">{{ train.DepartureTime }}</p>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">{{ train.Source }}</p>
+          </div>
+          <div class="flex-1 flex flex-col items-center">
+            <p class="text-xs text-slate-400 mb-2">{{ train.Duration }}</p>
+            <div class="relative w-full flex items-center">
+              <div class="w-2.5 h-2.5 rounded-full bg-indigo-600 shrink-0"></div>
+              <div class="flex-1 border-t-2 border-dashed border-indigo-200"></div>
+              {{ icon('train','w-4 h-4 text-indigo-400 mx-1') }}
+              <div class="flex-1 border-t-2 border-dashed border-indigo-200"></div>
+              <div class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></div>
+            </div>
+          </div>
+          <div class="text-center">
+            <p class="text-2xl font-extrabold text-slate-900">{{ train.ArrivalTime }}</p>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">{{ train.Destination }}</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-4 pt-4 border-t border-slate-50">
+          <div>
+            <p class="text-xs text-slate-400 uppercase tracking-wider">Available</p>
+            <p class="font-bold text-emerald-600 text-sm">
+              {{ (train.AvailableSeats|length - train.BookedSeats|length) if train.AvailableSeats is defined else '?' }} seats
+            </p>
+          </div>
+          <div class="text-center">
+            <p class="text-xs text-slate-400">Per seat</p>
+            <p class="text-2xl font-extrabold text-primary">₹{{ '{:,}'.format(train.Price) }}</p>
+          </div>
+          <a href="{{ url_for('seat_selection', listing_id=train.ListingID) }}" class="btn-primary py-2.5 text-sm">
+            Choose Seat {{ icon('arrow-right','w-4 h-4') }}
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% elif request.method == 'POST' %}
+  <div class="card p-16 text-center">
+    <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">{{ icon('train','w-8 h-8 text-slate-400') }}</div>
+    <p class="font-bold text-slate-700 text-lg mb-1">No trains found</p>
+    <p class="text-slate-400 text-sm">Try: Delhi → Mumbai, Kolkata → Bangalore</p>
+  </div>
+
+  {% else %}
+  <!-- Popular routes -->
+  <h2 class="text-lg font-bold text-slate-900 mb-4">Popular Train Routes</h2>
+  <div class="space-y-3">
+    {% for from_c, to_c, name, price in [('Delhi','Mumbai','Rajdhani Express','₹2,150'),('Bangalore','Chennai','Shatabdi Express','₹780'),('Kolkata','Delhi','Howrah Express','₹1,560')] %}
+    <button onclick="document.querySelector('[name=source]').value='{{ from_c }}';document.querySelector('[name=destination]').value='{{ to_c }}'"
+      class="w-full card p-4 flex items-center gap-4 hover:shadow-lift hover:border-primary/20 transition-all text-left">
+      <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">
+        {{ icon('train','w-5 h-5') }}
+      </div>
+      <div class="flex-1">
+        <p class="font-semibold text-slate-900 text-sm">{{ from_c }} → {{ to_c }}</p>
+        <p class="text-xs text-slate-500">{{ name }}</p>
+      </div>
+      <div class="text-right">
+        <p class="font-bold text-primary text-sm">From {{ price }}</p>
+      </div>
+    </button>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function swapFields() {
+  const s = document.querySelector('[name=source]');
+  const d = document.querySelector('[name=destination]');
+  [s.value, d.value] = [d.value, s.value];
+}
+</script>
+{% endblock %}
